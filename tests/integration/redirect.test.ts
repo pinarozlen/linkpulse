@@ -28,6 +28,18 @@ it('redirects every created link to its URL', async () => {
   }
 });
 
+it('shortens and redirects an address typed without https', async () => {
+  const created = await app.inject({
+    method: 'POST',
+    url: '/api/links',
+    payload: { url: 'google.com' },
+  });
+  expect(created.statusCode).toBe(201);
+  const response = await app.inject(new URL(created.json().shortUrl).pathname);
+  expect(response.statusCode).toBe(302);
+  expect(response.headers.location).toBe('https://google.com/');
+});
+
 it('treats codes as case-sensitive', async () => {
   await pool.query("INSERT INTO links (code, url) VALUES ('abcdefg', 'https://example.com/')");
   expect((await app.inject('/abcdefg')).statusCode).toBe(302);

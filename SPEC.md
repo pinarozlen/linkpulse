@@ -38,7 +38,8 @@ Response `201 Created`:
 ```
 
 Rules:
-- `url` must be an absolute `http` or `https` URL of at most 2048 characters.
+- `url` must be an `http` or `https` web address of at most 2048 characters.
+- If the scheme is missing, `https://` is assumed: `google.com` becomes `https://google.com/`. This needs a dot in the host, so `hello` and `localhost:3000` are rejected without a scheme.
 - URLs with embedded credentials (`https://user:pass@host`) are rejected.
 - URLs pointing at LinkPulse's own host are rejected, to prevent redirect loops.
 - Unknown body fields are rejected. The body limit is 8 KiB.
@@ -66,7 +67,7 @@ The redirect is `302` rather than `301` so that browsers do not cache it and dis
 Every error uses one shape:
 
 ```json
-{ "error": { "code": "INVALID_URL", "message": "url must be an absolute http or https URL" } }
+{ "error": { "code": "INVALID_URL", "message": "url must be a web address such as https://example.com" } }
 ```
 
 | Status | `code` |
@@ -221,7 +222,7 @@ export function generateCode(): string {
 
 ## Success Criteria
 
-1. Posting a valid URL returns `201` with a 7-character base62 code, and opening `shortUrl` returns `302` to the normalized URL.
+1. Posting a valid URL returns `201` with a 7-character base62 code, and opening `shortUrl` returns `302` to the normalized URL. This includes addresses typed without a scheme, such as `google.com`.
 2. Posting the same URL twice returns two different codes, and both redirect.
 3. `javascript:`, `data:`, `ftp:`, relative, credential-bearing, own-host and over-length URLs each return `400` and store nothing.
 4. An unknown code returns `404`. A code disabled with the operator command returns `410` on the next request.

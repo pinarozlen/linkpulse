@@ -80,6 +80,16 @@ Node 26 and PostgreSQL 18 running under Compose, with all tooling working on a t
 - Files: `src/links/routes.ts`, `src/links/service.ts`, `src/links/repository.ts`, `tests/integration/redirect.test.ts`
 - Size: M
 
+### - [x] Task 13: Accept addresses without a scheme
+Added 2026-12-27 at the user's request.
+- Acceptance:
+  - [x] `google.com` returns a short link that redirects to `https://google.com/`
+  - [x] Unsafe schemes, relative paths, credentials and LinkPulse's own host are still rejected
+- Verify: `npm test -- tests/unit/url.test.ts tests/integration/redirect.test.ts`
+- Depends on: 7
+- Files: `src/links/url.ts`, `SPEC.md`, and the two test files above
+- Size: S
+
 ### Checkpoint: Core flow
 - [x] Checks pass
 - [x] Create a link with curl, open it in a browser, land on the original page

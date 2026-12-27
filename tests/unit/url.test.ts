@@ -22,7 +22,10 @@ describe('normalizeUrl', () => {
   it.each([
     ['empty', ''],
     ['relative path', '/path'],
-    ['no scheme', 'example.com'],
+    ['single word', 'hello'],
+    ['email address', 'user@example.com'],
+    ['credentials without a scheme', 'user:pass@example.com'],
+    ['own host without a scheme', 'lnk.example/abc'],
     ['scheme-relative', '//example.com'],
     ['javascript', 'javascript:alert(1)'],
     ['disguised javascript', ' java\nscript:alert(1)'],
@@ -38,6 +41,17 @@ describe('normalizeUrl', () => {
     ['own host with a trailing dot', 'https://lnk.example./abc'],
   ])('rejects %s', (_name, input) => {
     expect(() => normalize(input)).toThrow(expect.objectContaining({ code: 'INVALID_URL' }));
+  });
+
+  it.each([
+    ['google.com', 'https://google.com/'],
+    ['  google.com ', 'https://google.com/'],
+    ['www.google.com/search?q=a:b', 'https://www.google.com/search?q=a:b'],
+    ['example.com:8080/path', 'https://example.com:8080/path'],
+    ['example.com?next=http://other.example', 'https://example.com/?next=http://other.example'],
+    ['bücher.example', 'https://xn--bcher-kva.example/'],
+  ])('assumes https for %s', (input, expected) => {
+    expect(normalize(input)).toBe(expected);
   });
 
   it('limits length before normalization', () => {
