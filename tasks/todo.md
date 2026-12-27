@@ -83,14 +83,14 @@ Node 26 and PostgreSQL 18 running under Compose, with all tooling working on a t
 ### Checkpoint: Core flow
 - [x] Checks pass
 - [x] Create a link with curl, open it in a browser, land on the original page
-- [ ] Human review
+- [x] Human review
 
 ## Phase 3: Public safety
 
-### - [ ] Task 8: Collision retry
+### - [x] Task 8: Collision retry
 - Acceptance:
-  - [ ] A forced collision retries and returns `201`; the existing link is unchanged
-  - [ ] Five collisions in a row return `500`; other database errors are not retried
+  - [x] A forced collision retries and returns `201`; the existing link is unchanged
+  - [x] Five collisions in a row return `500`; other database errors are not retried
 - Verify: `npm test -- tests/unit/service.test.ts`
 - Depends on: 6
 - Files: `src/links/service.ts`, `src/links/repository.ts`, `tests/unit/service.test.ts`, `tests/integration/create-link.test.ts`

@@ -7,7 +7,8 @@ export interface Link {
 }
 
 export interface LinkRepository {
-  insert(code: string, url: string): Promise<Link>;
+  /** Returns null when the code is already taken. */
+  insert(code: string, url: string): Promise<Link | null>;
   findByCode(code: string): Promise<Link | null>;
 }
 
@@ -17,14 +18,12 @@ export function createLinkRepository(pool: pg.Pool): LinkRepository {
   return {
     async insert(code, url) {
       const { rows } = await pool.query<Link>(
-        `INSERT INTO links (code, url) VALUES ($1, $2) RETURNING ${LINK_COLUMNS}`,
+        `INSERT INTO links (code, url) VALUES ($1, $2)
+         ON CONFLICT (code) DO NOTHING
+         RETURNING ${LINK_COLUMNS}`,
         [code, url],
       );
-      const [link] = rows;
-      if (!link) {
-        throw new Error('Insert returned no row');
-      }
-      return link;
+      return rows[0] ?? null;
     },
 
     async findByCode(code) {

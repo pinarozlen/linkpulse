@@ -1,7 +1,14 @@
-import { afterAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { loadConfig } from '../../src/config.ts';
+import { generateCode } from '../../src/links/code.ts';
 import { createTestPool, testDatabaseUrl, truncateLinks } from './database.ts';
+
+// Real codes by default; tests can force a collision.
+vi.mock(import('../../src/links/code.ts'), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, generateCode: vi.fn(original.generateCode) };
+});
 
 const pool = createTestPool();
 const config = loadConfig({
@@ -96,4 +103,30 @@ it.each([
   expect(response.statusCode).toBe(status);
   expect(response.json()).toEqual({ error: { code, message: expect.any(String) } });
   expect(await storedLinks()).toEqual([]);
+});
+
+it('retries a code collision without changing the existing link', async () => {
+  await pool.query("INSERT INTO links (code, url) VALUES ('taken00', 'https://taken.example/')");
+  vi.mocked(generateCode).mockReturnValueOnce('taken00');
+  const response = await post({ url: 'https://example.com/' });
+  expect(response.statusCode).toBe(201);
+  expect(response.json().code).not.toBe('taken00');
+  const links = await storedLinks();
+  expect(links).toHaveLength(2);
+  expect(links).toContainEqual(
+    expect.objectContaining({ code: 'taken00', url: 'https://taken.example/' }),
+  );
+});
+
+it('returns a generic 500 after five collisions', async () => {
+  await pool.query("INSERT INTO links (code, url) VALUES ('taken00', 'https://taken.example/')");
+  for (let i = 0; i < 5; i++) {
+    vi.mocked(generateCode).mockReturnValueOnce('taken00');
+  }
+  const response = await post({ url: 'https://example.com/' });
+  expect(response.statusCode).toBe(500);
+  expect(response.json()).toEqual({
+    error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
+  });
+  expect(await storedLinks()).toHaveLength(1);
 });
