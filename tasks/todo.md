@@ -49,40 +49,40 @@ Node 26 and PostgreSQL 18 running under Compose, with all tooling working on a t
 ### Checkpoint: Foundation
 - [x] Checks pass and the build succeeds
 - [x] `docker compose up` serves a healthy `/healthz`
-- [ ] Human review
+- [x] Human review
 
 ## Phase 2: Core flow
 
-### - [ ] Task 5: Code generation and URL rules
+### - [x] Task 5: Code generation and URL rules
 - Acceptance:
-  - [ ] Codes are always 7 base62 characters from the cryptographic random source
-  - [ ] Every URL rule in SPEC.md has accepting and rejecting cases, including length before and after normalization
+  - [x] Codes are always 7 base62 characters from the cryptographic random source
+  - [x] Every URL rule in SPEC.md has accepting and rejecting cases, including length before and after normalization
 - Verify: `npm test -- tests/unit`
 - Depends on: 1
 - Files: `src/links/code.ts`, `src/links/url.ts`, `tests/unit/code.test.ts`, `tests/unit/url.test.ts`
 - Size: M
 
-### - [ ] Task 6: Create a short link
+### - [x] Task 6: Create a short link
 - Acceptance:
-  - [ ] A valid request returns `201` with the documented body and stores one row; the same URL twice gives two codes
-  - [ ] Invalid URLs, unknown fields, malformed JSON, wrong content type and oversized bodies return the documented errors and store nothing
+  - [x] A valid request returns `201` with the documented body and stores one row; the same URL twice gives two codes
+  - [x] Invalid URLs, unknown fields, malformed JSON, wrong content type and oversized bodies return the documented errors and store nothing
 - Verify: `npm test -- tests/integration/create-link.test.ts`; create a link with curl
 - Depends on: 3, 4, 5
 - Files: `src/links/routes.ts`, `src/links/service.ts`, `src/links/repository.ts`, `src/app.ts`, `tests/integration/create-link.test.ts`
 - Size: M
 
-### - [ ] Task 7: Redirect a short link
+### - [x] Task 7: Redirect a short link
 - Acceptance:
-  - [ ] An active code returns `302` with the stored URL and `Cache-Control: no-store`
-  - [ ] Unknown and malformed codes return `404`; codes are case-sensitive; `/healthz` still works
+  - [x] An active code returns `302` with the stored URL and `Cache-Control: no-store`
+  - [x] Unknown and malformed codes return `404`; codes are case-sensitive; `/healthz` still works
 - Verify: `npm test -- tests/integration/redirect.test.ts`; open a created link in a browser
 - Depends on: 6
 - Files: `src/links/routes.ts`, `src/links/service.ts`, `src/links/repository.ts`, `tests/integration/redirect.test.ts`
 - Size: M
 
 ### Checkpoint: Core flow
-- [ ] Checks pass
-- [ ] Create a link with curl, open it in a browser, land on the original page
+- [x] Checks pass
+- [x] Create a link with curl, open it in a browser, land on the original page
 - [ ] Human review
 
 ## Phase 3: Public safety

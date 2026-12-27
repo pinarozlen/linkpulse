@@ -2,6 +2,9 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import type { Config } from './config.ts';
 import { AppError, handleError, handleNotFound } from './errors.ts';
+import { createLinkRepository } from './links/repository.ts';
+import { registerLinkRoutes } from './links/routes.ts';
+import { createLinkService } from './links/service.ts';
 
 const BODY_LIMIT_BYTES = 8 * 1024;
 
@@ -31,6 +34,8 @@ export function buildApp({ config, pool, logStream }: AppDependencies): FastifyI
     },
   });
 
+  // Fastify accepts text/plain by default; this API is JSON only.
+  app.removeContentTypeParser('text/plain');
   app.setErrorHandler(handleError);
   app.setNotFoundHandler(handleNotFound);
 
@@ -43,6 +48,8 @@ export function buildApp({ config, pool, logStream }: AppDependencies): FastifyI
     }
     return { status: 'ok' };
   });
+
+  registerLinkRoutes(app, createLinkService(createLinkRepository(pool), config.publicBaseUrl));
 
   return app;
 }
