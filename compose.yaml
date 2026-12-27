@@ -1,0 +1,37 @@
+services:
+  app:
+    build:
+      context: .
+      target: development
+    init: true
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Local development credentials only.
+      DATABASE_URL: postgres://linkpulse:linkpulse@db:5432/linkpulse
+      PUBLIC_BASE_URL: http://localhost:3000
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: linkpulse
+      POSTGRES_PASSWORD: linkpulse
+      POSTGRES_DB: linkpulse
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      # TCP, because the image's temporary init server listens only on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "linkpulse"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  node_modules:
+  db_data:
