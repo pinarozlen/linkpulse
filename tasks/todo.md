@@ -85,7 +85,7 @@ Node 26 and PostgreSQL 18 running under Compose, with all tooling working on a t
 - [x] Create a link with curl, open it in a browser, land on the original page
 - [x] Human review
 
-## Phase 3: Public safety
+## Phase 3: Hardening
 
 ### - [x] Task 8: Collision retry
 - Acceptance:
@@ -96,47 +96,31 @@ Node 26 and PostgreSQL 18 running under Compose, with all tooling working on a t
 - Files: `src/links/service.ts`, `src/links/repository.ts`, `tests/unit/service.test.ts`, `tests/integration/create-link.test.ts`
 - Size: S
 
-### - [ ] Task 9: Rate limit creation
+### - [ ] Task 9: Remove public-only parts
+LinkPulse runs only locally, so settings and schema added for a public service are unused.
 - Acceptance:
-  - [ ] The 11th create in a minute returns `429` with `Retry-After` and the shared error shape; redirects are unaffected
-  - [ ] Spoofed `X-Forwarded-For` from an untrusted source does not bypass the limit; from a trusted proxy, clients are counted separately
-- Verify: `npm test -- tests/integration/rate-limit.test.ts`
-- Depends on: 6
-- Files: `src/app.ts`, `src/links/routes.ts`, `src/errors.ts`, `tests/integration/rate-limit.test.ts`
+  - [ ] `TRUST_PROXY`, `CREATE_RATE_LIMIT_PER_MINUTE`, their error codes and the `@fastify/rate-limit` dependency are gone
+  - [ ] A new migration drops `disabled_at`; existing links are kept, and it rolls back cleanly
+- Verify: checks pass; a link created before the migration still redirects after it
+- Depends on: 8
+- Files: `src/config.ts`, `src/app.ts`, `src/errors.ts`, `migrations/*_drop-disabled-at.sql`, `compose.yaml` (plus related tests, `package.json` and `.env.example`)
 - Size: M
 
-### - [ ] Task 10: Disable a link
-- Acceptance:
-  - [ ] The command disables a link, and the next request for it returns `410`
-  - [ ] Unknown or missing codes exit non-zero with a clear message; disabling twice is harmless and keeps the original time
-- Verify: `npm test -- tests/integration/disable-link.test.ts`; disable a real link and curl it
-- Depends on: 7
-- Files: `src/cli/disable-link.ts`, `src/links/service.ts`, `src/links/repository.ts`, `src/links/routes.ts`, `tests/integration/disable-link.test.ts`
-- Size: M
-
-### Checkpoint: Public safety
+### Checkpoint: Hardening
 - [ ] Checks pass; coverage of `src/links` is at least 90% of lines and branches
-- [ ] Security review of input handling, proxy trust and logging
 - [ ] Human review
 
-## Phase 4: Release
+## Phase 4: Finish
 
-### - [ ] Task 11: Production image
-- Acceptance:
-  - [ ] The image holds compiled code and production dependencies only, and runs as a non-root user
-  - [ ] The container serves requests, and can run migrations and the disable command
-- Verify: build the image, run it against the Compose database, create and follow a link
-- Depends on: 7, 8, 9, 10
-- Files: `Dockerfile`, `.dockerignore`, `package.json`
-- Size: S
+Task 10 (disable a link) and task 11 (production image) were dropped with the local-only scope.
 
 ### - [ ] Task 12: README and acceptance run
 - Acceptance:
-  - [ ] The README covers setup, configuration, API examples, takedown, proxy setting and the single-instance limit
-  - [ ] Following it from a clean copy gives a working service; links survive a full restart
+  - [ ] The README covers setup, configuration, API examples and the local-only limit
+  - [ ] Following it from a clean copy gives a working service; links survive a full restart; the app is unreachable on the network address
   - [ ] With 10,000 links, redirects at 50 requests per second have p95 server latency under 50 ms
 - Verify: follow the README in a clean copy; run the load script and record the result
-- Depends on: 11
+- Depends on: 9
 - Files: `README.md`, `scripts/load-check.ts`, `SPEC.md` (add `scripts/` to the structure)
 - Size: M
 

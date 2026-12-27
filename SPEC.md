@@ -4,17 +4,13 @@ Status: approved
 
 ## Objective
 
-LinkPulse is a public URL shortener. A client sends a long URL to a JSON API and gets back a short link. Anyone who opens the short link is redirected to the original URL.
+LinkPulse is a URL shortener that runs only on the developer's own machine. A JSON API accepts a long URL and returns a short link. Opening the short link in a browser on the same machine redirects to the original URL.
 
-**Users**
-- **Creators:** anyone on the internet calling the API, without an account.
-- **Visitors:** anyone who opens a short link.
-- **Operator:** the person running the service, who must be able to disable an abusive link.
+**User:** one person, the developer running it. There are no other users and nothing is reachable from the network.
 
 **User stories**
-- As a creator, I send a long URL and get a short link I can share immediately.
-- As a visitor, I open a short link and land on the original page.
-- As the operator, I can disable a malicious link so that it stops redirecting.
+- As the user, I send a long URL and get a short link.
+- As the user, I open a short link and land on the original page.
 
 ## API Contract
 
@@ -31,7 +27,7 @@ Response `201 Created`:
 ```json
 {
   "code": "aZ3kP9x",
-  "shortUrl": "https://<PUBLIC_BASE_URL host>/aZ3kP9x",
+  "shortUrl": "http://localhost:3000/aZ3kP9x",
   "url": "https://example.com/a/long/path?x=1",
   "createdAt": "2026-12-27T19:00:00.000Z"
 }
@@ -53,9 +49,8 @@ Rules:
 |---|---|
 | Active code | `302` with `Location: <url>` and `Cache-Control: no-store` |
 | Unknown or malformed code | `404` |
-| Disabled code | `410` |
 
-The redirect is `302` rather than `301` so that browsers do not cache it and disabling a link takes effect immediately.
+The redirect is `302` rather than `301` so that browsers do not cache it. A cached redirect would outlive a database reset during development.
 
 ### `GET /healthz`
 
@@ -73,20 +68,17 @@ Every error uses one shape:
 |---|---|
 | 400 | `INVALID_REQUEST`, `INVALID_URL` |
 | 404 | `NOT_FOUND` |
-| 410 | `LINK_DISABLED` |
 | 413 | `PAYLOAD_TOO_LARGE` |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` |
-| 429 | `RATE_LIMITED` (with a `Retry-After` header) |
 | 500 | `INTERNAL_ERROR` (no internal details) |
 | 503 | `UNAVAILABLE` |
 
-## Abuse Protection
+## Local Only
 
-- `POST /api/links` is limited to 10 requests per minute per client IP by default, configurable.
-- Counters are held in memory, so V1 runs as a **single app instance**.
-- Forwarded IP headers are trusted only from the proxies configured in `TRUST_PROXY`.
-- The operator disables a link with a command (see Commands). There is no admin HTTP endpoint.
-- Client IPs are not stored in the database or written to logs.
+- The app port is published on `127.0.0.1` only, so other machines cannot connect. The database port is not published.
+- There is no rate limiting, proxy support, link takedown or authentication, because nobody else can reach the service.
+- Input validation stays: it keeps bad data out and prevents redirect loops.
+- Exposing LinkPulse to a network needs a new spec that brings back the deferred protections first.
 
 ## Data Model
 
@@ -97,7 +89,6 @@ Table `links`:
 | `code` | `text` | Primary key; check constraint `^[0-9A-Za-z]{7}$` |
 | `url` | `text` | Not null; at most 2048 characters |
 | `created_at` | `timestamptz` | Not null; defaults to `now()` |
-| `disabled_at` | `timestamptz` | Null means active |
 
 ## Tech Stack
 
@@ -105,7 +96,7 @@ Table `links`:
 |---|---|
 | Runtime | Node.js 26 (active LTS), run in Docker |
 | Language | TypeScript 7, `strict`, ES modules |
-| HTTP | Fastify 5 with `@fastify/rate-limit` |
+| HTTP | Fastify 5 |
 | Validation | Zod 4 |
 | Database | PostgreSQL 18 through `pg`, with hand-written parameterized SQL |
 | Migrations | `node-pg-migrate`, SQL files |
@@ -119,10 +110,8 @@ Node runs in Docker because the development machine is on macOS 12, and Node 24 
 | Variable | Example | Required |
 |---|---|---|
 | `DATABASE_URL` | `postgres://linkpulse:...@db:5432/linkpulse` | Yes |
-| `PUBLIC_BASE_URL` | `http://localhost:3000` | Yes |
+| `PUBLIC_BASE_URL` | `http://localhost:3000` | Yes; Compose supplies this default |
 | `PORT` | `3000` | No, default `3000` |
-| `TRUST_PROXY` | `10.0.0.0/8` | No, default trusts none |
-| `CREATE_RATE_LIMIT_PER_MINUTE` | `10` | No, default `10` |
 
 ## Commands
 
@@ -136,8 +125,6 @@ Lint:         docker compose run --rm app npm run lint
 Lint fix:     docker compose run --rm app npm run lint -- --write
 Typecheck:    docker compose run --rm app npm run typecheck
 Build:        docker compose run --rm app npm run build
-Prod image:   docker build --target production -t linkpulse .
-Disable link: docker compose run --rm app npm run link:disable -- <code>
 ```
 
 ## Project Structure
@@ -151,12 +138,10 @@ src/
   db.ts              → PostgreSQL pool
   links/
     routes.ts        → HTTP handlers
-    service.ts       → Create, resolve and disable logic, including collision retry
+    service.ts       → Create and resolve logic, including collision retry
     repository.ts    → SQL queries
     code.ts          → Short code generation
     url.ts           → URL validation and normalization
-  cli/
-    disable-link.ts  → Operator command
 migrations/          → SQL migrations
 tests/
   unit/              → Pure logic, no database
@@ -209,13 +194,13 @@ export function generateCode(): string {
 **Ask first**
 - Adding a dependency not listed in Tech Stack.
 - Changing the database schema after the first migration is merged.
-- Changing the API contract, the code format or the rate limit defaults.
-- Deploying, or adding CI or hosting configuration.
+- Changing the API contract or the code format.
+- Making the service reachable from outside this machine, deploying it, or adding CI.
 
 **Never**
 - Commit secrets or a real `.env` file.
 - Fetch a submitted URL from the server.
-- Store or log client IPs.
+- Publish a container port on anything other than `127.0.0.1`.
 - Skip, delete or weaken a failing test to get a passing run.
 - Build anything from Out of Scope.
 
@@ -224,27 +209,23 @@ export function generateCode(): string {
 1. Posting a valid URL returns `201` with a 7-character base62 code, and opening `shortUrl` returns `302` to the normalized URL.
 2. Posting the same URL twice returns two different codes, and both redirect.
 3. `javascript:`, `data:`, `ftp:`, relative, credential-bearing, own-host and over-length URLs each return `400` and store nothing.
-4. An unknown code returns `404`. A code disabled with the operator command returns `410` on the next request.
-5. The 11th create request from one IP within a minute returns `429` with `Retry-After`, while redirects keep working. A spoofed `X-Forwarded-For` header from an untrusted source does not bypass the limit.
+4. An unknown code returns `404`.
+5. The app answers on `127.0.0.1:3000` and refuses connections on the machine's network address.
 6. A forced code collision is retried and still returns `201`, without overwriting the existing link.
 7. Links survive an app and database restart.
 8. With 10,000 stored links, redirects have p95 server latency under 50 ms at 50 requests per second on the development machine.
 9. From a fresh clone with only Docker installed, the documented commands bring up a working service.
-10. Lint, typecheck, tests, the coverage target and the production image build all pass.
+10. Lint, typecheck, tests, the coverage target and the build all pass.
 
 ## Out of Scope (Deferred)
 
 - **Click counts and analytics**: a separate capability with its own data and privacy questions.
 - **Web UI**: V1 is API only.
-- **Accounts, API keys and link ownership**: V1 creation is anonymous.
+- **Accounts, API keys and link ownership**: there is only one user.
 - **Custom aliases**: need reserved words and anti-squatting rules.
 - **Link expiry, editing and self-service deletion**: the last two need ownership first.
-- **Automated malicious-URL scanning**: needs a third-party service; V1 relies on rate limiting and operator takedown.
-- **Multiple app instances**: need a shared rate limit store.
-- **Hosting and deployment automation**: V1 delivers a production image, not a live deployment.
+- **Public hosting**: would first need rate limiting, trusted proxy settings, link takedown, malicious-URL scanning, a production image and a domain.
 
 ## Open Questions
 
-1. **Domain:** which domain will short links use? This does not block development, since `PUBLIC_BASE_URL` is configurable.
-2. **Hosting:** where will it run? This determines the `TRUST_PROXY` value and any deployment spec.
-3. **Malicious URLs:** are rate limiting and manual takedown enough for the public launch, or is automated scanning required first?
+None.
