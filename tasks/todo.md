@@ -118,22 +118,22 @@ LinkPulse runs only locally, so settings and schema added for a public service a
 
 ### Checkpoint: Hardening
 - [x] Checks pass; coverage of `src/links` is at least 90% of lines and branches
-- [ ] Human review
+- [x] Human review
 
 ## Phase 4: Finish
 
 Task 10 (disable a link) and task 11 (production image) were dropped with the local-only scope.
 
-### - [ ] Task 12: README and acceptance run
+### - [x] Task 12: README and acceptance run
 - Acceptance:
-  - [ ] The README covers setup, configuration, API examples and the local-only limit
-  - [ ] Following it from a clean copy gives a working service; links survive a full restart; the app is unreachable on the network address
-  - [ ] With 10,000 links, redirects at 50 requests per second have p95 server latency under 50 ms
+  - [x] The README covers setup, configuration, API examples and the local-only limit
+  - [x] Following it from a clean copy gives a working service; links survive a full restart; the app is unreachable on the network address
+  - [x] With 10,000 links, redirects at 50 requests per second have p95 server latency under 50 ms
 - Verify: follow the README in a clean copy; run the load script and record the result
 - Depends on: 9
 - Files: `README.md`, `scripts/load-check.ts`, `SPEC.md` (add `scripts/` to the structure)
 - Size: M
 
 ### Checkpoint: Complete
-- [ ] All 10 success criteria in SPEC.md verified, with results reported
+- [x] All 10 success criteria in SPEC.md verified, with results reported (load check: p50 2.4 ms, p95 5.0 ms, max 87.0 ms)
 - [ ] Final human review

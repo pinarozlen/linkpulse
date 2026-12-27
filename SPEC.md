@@ -126,6 +126,7 @@ Lint:         docker compose run --rm app npm run lint
 Lint fix:     docker compose run --rm app npm run lint -- --write
 Typecheck:    docker compose run --rm app npm run typecheck
 Build:        docker compose run --rm app npm run build
+Load check:   docker compose run --rm app npm run load-check
 ```
 
 ## Project Structure
@@ -144,11 +145,14 @@ src/
     code.ts          → Short code generation
     url.ts           → URL validation and normalization
 migrations/          → SQL migrations
+scripts/
+  load-check.ts      → Redirect latency check
 tests/
   unit/              → Pure logic, no database
   integration/       → HTTP requests against the app and a real PostgreSQL
 Dockerfile
 compose.yaml
+README.md
 SPEC.md
 ```
 

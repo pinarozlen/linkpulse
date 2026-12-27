@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "test": "vitest run",
+    "load-check": "node scripts/load-check.ts",
     "migrate": "node-pg-migrate --migrations-dir migrations --migration-file-language sql"
   },
   "dependencies": {
