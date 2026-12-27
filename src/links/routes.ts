@@ -17,7 +17,7 @@ export function registerLinkRoutes(app: FastifyInstance, service: LinkService): 
 
   app.get<{ Params: { code: string } }>('/:code', async (request, reply) => {
     const url = await service.resolve(request.params.code);
-    // Caching would keep a link working after it is disabled.
+    // A cached redirect would outlive a reset of the local database.
     return reply.header('cache-control', 'no-store').redirect(url, 302);
   });
 }

@@ -12,8 +12,6 @@ describe('loadConfig', () => {
       databaseUrl: required.DATABASE_URL,
       publicBaseUrl: 'https://lnk.example',
       port: 3000,
-      trustProxy: [],
-      createRateLimitPerMinute: 10,
     });
   });
 
@@ -21,20 +19,14 @@ describe('loadConfig', () => {
     const config = loadConfig({
       ...required,
       PORT: '8080',
-      TRUST_PROXY: '10.0.0.0/8, 192.168.1.1,fd00::/8',
-      CREATE_RATE_LIMIT_PER_MINUTE: '25',
     });
     expect(config.port).toBe(8080);
-    expect(config.trustProxy).toEqual(['10.0.0.0/8', '192.168.1.1', 'fd00::/8']);
-    expect(config.createRateLimitPerMinute).toBe(25);
   });
 
   it('treats empty optional variables as unset', () => {
     const config = loadConfig({
       ...required,
       PORT: '',
-      TRUST_PROXY: '',
-      CREATE_RATE_LIMIT_PER_MINUTE: '',
     });
     expect(config).toEqual(loadConfig(required));
   });
@@ -55,10 +47,6 @@ describe('loadConfig', () => {
     ['PORT', 'abc'],
     ['PORT', '0'],
     ['PORT', '65536'],
-    ['TRUST_PROXY', 'true'],
-    ['TRUST_PROXY', '10.0.0.0/33'],
-    ['CREATE_RATE_LIMIT_PER_MINUTE', '0'],
-    ['CREATE_RATE_LIMIT_PER_MINUTE', '1.5'],
   ])('names %s when it is %s', (name, value) => {
     expect(() => loadConfig({ ...required, [name]: value })).toThrow(name);
   });
