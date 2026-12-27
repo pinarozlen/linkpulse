@@ -2,7 +2,7 @@
 
 Source spec: SPEC.md
 
-Status: proposed
+Status: approved
 
 ## Overview
 

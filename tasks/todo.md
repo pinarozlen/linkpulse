@@ -6,49 +6,49 @@ Source spec: SPEC.md. Plan: tasks/plan.md.
 
 ## Phase 1: Foundation
 
-### - [ ] Task 1: Docker toolchain
+### - [x] Task 1: Docker toolchain
 Node 26 and PostgreSQL 18 running under Compose, with all tooling working on a trivial file.
 - Acceptance:
-  - [ ] App and database containers start on this machine; the database reports healthy
-  - [ ] Lint, typecheck, test and build commands from SPEC.md all succeed
-  - [ ] Dependencies are locked; `.env`, `node_modules` and `dist` are ignored
+  - [x] App and database containers start on this machine; the database reports healthy
+  - [x] Lint, typecheck, test and build commands from SPEC.md all succeed
+  - [x] Dependencies are locked; `.env`, `node_modules` and `dist` are ignored
 - Verify: run each command through `docker compose run --rm app`
 - Depends on: none
 - Files: `package.json`, `tsconfig.json`, `biome.json`, `Dockerfile`, `compose.yaml` (plus lockfile and ignore files)
 - Size: M
 
-### - [ ] Task 2: Validated configuration
+### - [x] Task 2: Validated configuration
 - Acceptance:
-  - [ ] All five variables are parsed, with the defaults in SPEC.md
-  - [ ] Missing or invalid values fail with a message naming the variable, without printing its value
+  - [x] All five variables are parsed, with the defaults in SPEC.md
+  - [x] Missing or invalid values fail with a message naming the variable, without printing its value
 - Verify: `npm test -- tests/unit/config.test.ts`
 - Depends on: 1
 - Files: `src/config.ts`, `tests/unit/config.test.ts`, `.env.example`
 - Size: S
 
-### - [ ] Task 3: App shell with health check
+### - [x] Task 3: App shell with health check
 - Acceptance:
-  - [ ] `/healthz` returns `200` with the database up and `503` with it down
-  - [ ] Unknown routes and unexpected failures use the shared error shape, with no internal details
-  - [ ] The server shuts down cleanly on SIGTERM; logs contain no client IPs
+  - [x] `/healthz` returns `200` with the database up and `503` with it down
+  - [x] Unknown routes and unexpected failures use the shared error shape, with no internal details
+  - [x] The server shuts down cleanly on SIGTERM; logs contain no client IPs
 - Verify: `npm test -- tests/integration/app.test.ts`; stop the database and curl `/healthz`
 - Depends on: 2
 - Files: `src/app.ts`, `src/server.ts`, `src/db.ts`, `src/errors.ts`, `tests/integration/app.test.ts`
 - Size: M
 
-### - [ ] Task 4: Links table and test database
+### - [x] Task 4: Links table and test database
 - Acceptance:
-  - [ ] The migration applies and rolls back cleanly, and matches the spec's data model
-  - [ ] Constraints reject a malformed code and an over-length URL
-  - [ ] Test setup migrates `linkpulse_test`, truncates between tests, and refuses any other database
+  - [x] The migration applies and rolls back cleanly, and matches the spec's data model
+  - [x] Constraints reject a malformed code and an over-length URL
+  - [x] Test setup migrates `linkpulse_test`, truncates between tests, and refuses any other database
 - Verify: migrate up, down, up; `npm test -- tests/integration/schema.test.ts`
 - Depends on: 1
 - Files: `migrations/*_create-links.sql`, `tests/integration/setup.ts`, `tests/integration/schema.test.ts`, `vitest.config.ts`, `compose.yaml`
 - Size: M
 
 ### Checkpoint: Foundation
-- [ ] Checks pass and the build succeeds
-- [ ] `docker compose up` serves a healthy `/healthz`
+- [x] Checks pass and the build succeeds
+- [x] `docker compose up` serves a healthy `/healthz`
 - [ ] Human review
 
 ## Phase 2: Core flow
