@@ -7,7 +7,6 @@ const pool = createTestPool();
 const config = loadConfig({
   DATABASE_URL: testDatabaseUrl(),
   PUBLIC_BASE_URL: 'https://lnk.example',
-  CREATE_RATE_LIMIT_PER_MINUTE: '1000',
 });
 const app = buildApp({ config, pool });
 

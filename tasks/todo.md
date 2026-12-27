@@ -106,18 +106,18 @@ Added 2026-12-27 at the user's request.
 - Files: `src/links/service.ts`, `src/links/repository.ts`, `tests/unit/service.test.ts`, `tests/integration/create-link.test.ts`
 - Size: S
 
-### - [ ] Task 9: Remove public-only parts
+### - [x] Task 9: Remove public-only parts
 LinkPulse runs only locally, so settings and schema added for a public service are unused.
 - Acceptance:
-  - [ ] `TRUST_PROXY`, `CREATE_RATE_LIMIT_PER_MINUTE`, their error codes and the `@fastify/rate-limit` dependency are gone
-  - [ ] A new migration drops `disabled_at`; existing links are kept, and it rolls back cleanly
+  - [x] `TRUST_PROXY`, `CREATE_RATE_LIMIT_PER_MINUTE`, their error codes and the `@fastify/rate-limit` dependency are gone
+  - [x] A new migration drops `disabled_at`; existing links are kept, and it rolls back cleanly
 - Verify: checks pass; a link created before the migration still redirects after it
 - Depends on: 8
 - Files: `src/config.ts`, `src/app.ts`, `src/errors.ts`, `migrations/*_drop-disabled-at.sql`, `compose.yaml` (plus related tests, `package.json` and `.env.example`)
 - Size: M
 
 ### Checkpoint: Hardening
-- [ ] Checks pass; coverage of `src/links` is at least 90% of lines and branches
+- [x] Checks pass; coverage of `src/links` is at least 90% of lines and branches
 - [ ] Human review
 
 ## Phase 4: Finish

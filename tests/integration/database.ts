@@ -26,13 +26,16 @@ export async function truncateLinks(pool: pg.Pool): Promise<void> {
   await pool.query('TRUNCATE links');
 }
 
-export async function migrate(direction: 'up' | 'down'): Promise<void> {
+export async function migrate(
+  direction: 'up' | 'down',
+  count = Number.POSITIVE_INFINITY,
+): Promise<void> {
   await runner({
     databaseUrl: testDatabaseUrl(),
     dir: 'migrations',
     migrationsTable: 'pgmigrations',
     direction,
-    count: Number.POSITIVE_INFINITY,
+    count,
     log: () => {},
   });
 }

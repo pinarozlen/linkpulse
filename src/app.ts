@@ -18,7 +18,6 @@ export interface AppDependencies {
 export function buildApp({ config, pool, logStream }: AppDependencies): FastifyInstance {
   const app = Fastify({
     bodyLimit: BODY_LIMIT_BYTES,
-    trustProxy: config.trustProxy.length > 0 ? config.trustProxy : false,
     logger: logStream
       ? {
           stream: logStream,
