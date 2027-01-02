@@ -1,0 +1,306 @@
+openapi: 3.1.1
+info:
+  title: LinkPulse API
+  version: 1.0.0
+  description: |
+    Creates short links and redirects them to their original URLs.
+
+    LinkPulse runs only on your own machine and has no authentication.
+
+    This file is the source of truth for the API: change it before changing the code.
+    Any path not described here returns `404` with the `NOT_FOUND` error.
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Links
+  - name: Health
+
+paths:
+  /api/links:
+    post:
+      operationId: createLink
+      tags: [Links]
+      summary: Create a short link
+      description: |
+        Every request creates a new code, even for a URL that was shortened before.
+
+        The URL is normalized before it is stored and returned:
+
+        - If the scheme is missing, `https://` is assumed, so `google.com` becomes
+          `https://google.com/`. This needs a dot in the host, so `hello` and
+          `localhost:3000` are rejected without a scheme.
+        - Otherwise it is normalized as browsers do, for example by lowercasing the host.
+
+        These URLs are rejected with `INVALID_URL`:
+
+        - schemes other than `http` and `https`
+        - URLs with embedded credentials, such as `https://user:pass@example.com`
+        - URLs pointing at LinkPulse itself, on any port
+        - URLs longer than 2048 characters, before or after normalization
+
+        LinkPulse never opens the submitted URL. The request body limit is 8 KiB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLinkRequest"
+            examples:
+              fullUrl:
+                summary: Full URL
+                value:
+                  url: https://example.com/a/long/path?x=1
+              withoutScheme:
+                summary: Address without a scheme
+                value:
+                  url: google.com
+      responses:
+        "201":
+          description: The short link was created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Link"
+              examples:
+                created:
+                  value:
+                    code: aZ3kP9x
+                    shortUrl: http://localhost:3000/aZ3kP9x
+                    url: https://example.com/a/long/path?x=1
+                    createdAt: "2026-12-27T19:00:00.000Z"
+        "400":
+          description: |
+            `INVALID_REQUEST` when the body is not a JSON object with only a `url` string.
+            `INVALID_URL` when the URL is not accepted.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Error"
+                  - properties:
+                      error:
+                        properties:
+                          code:
+                            enum: [INVALID_REQUEST, INVALID_URL]
+              examples:
+                invalidRequest:
+                  value:
+                    error:
+                      code: INVALID_REQUEST
+                      message: Body must be a JSON object with only a "url" string
+                invalidUrl:
+                  value:
+                    error:
+                      code: INVALID_URL
+                      message: url must be a web address such as https://example.com
+        "413":
+          description: The request body is larger than 8 KiB.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Error"
+                  - properties:
+                      error:
+                        properties:
+                          code:
+                            const: PAYLOAD_TOO_LARGE
+              examples:
+                payloadTooLarge:
+                  value:
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      message: Request body is too large
+        "415":
+          description: The request body is not `application/json`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Error"
+                  - properties:
+                      error:
+                        properties:
+                          code:
+                            const: UNSUPPORTED_MEDIA_TYPE
+              examples:
+                unsupportedMediaType:
+                  value:
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      message: Content-Type must be application/json
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /healthz:
+    get:
+      operationId: getHealth
+      tags: [Health]
+      summary: Check that the service and its database are working
+      responses:
+        "200":
+          description: The database is reachable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              examples:
+                healthy:
+                  value:
+                    status: ok
+        "503":
+          description: The database is not reachable.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Error"
+                  - properties:
+                      error:
+                        properties:
+                          code:
+                            const: UNAVAILABLE
+              examples:
+                unavailable:
+                  value:
+                    error:
+                      code: UNAVAILABLE
+                      message: Service is unavailable
+
+  /{code}:
+    get:
+      operationId: followLink
+      tags: [Links]
+      summary: Redirect to the original URL
+      description: A malformed code returns `404`, the same as an unknown one.
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: The code from a short link. Upper and lower case are different.
+          schema:
+            $ref: "#/components/schemas/Code"
+          example: aZ3kP9x
+      responses:
+        "302":
+          description: Redirects to the original URL. The response has no body.
+          headers:
+            Location:
+              required: true
+              description: The original URL.
+              schema:
+                $ref: "#/components/schemas/NormalizedUrl"
+            Cache-Control:
+              required: true
+              description: Redirects must not be cached.
+              schema:
+                const: no-store
+        "404":
+          description: No link has this code.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Error"
+                  - properties:
+                      error:
+                        properties:
+                          code:
+                            const: NOT_FOUND
+              examples:
+                notFound:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  schemas:
+    CreateLinkRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url:
+          type: string
+          # Not "format: uri", because addresses without a scheme are accepted.
+          description: The address to shorten, with or without `https://`.
+          minLength: 1
+          maxLength: 2048
+
+    Link:
+      type: object
+      additionalProperties: false
+      required: [code, shortUrl, url, createdAt]
+      properties:
+        code:
+          $ref: "#/components/schemas/Code"
+        shortUrl:
+          type: string
+          format: uri
+          description: The address to share and open.
+        url:
+          $ref: "#/components/schemas/NormalizedUrl"
+        createdAt:
+          type: string
+          format: date-time
+
+    Code:
+      type: string
+      description: Seven letters and digits. Upper and lower case are different.
+      pattern: "^[0-9A-Za-z]{7}$"
+
+    NormalizedUrl:
+      type: string
+      format: uri
+      description: The original URL after normalization.
+      pattern: "^https?://"
+      maxLength: 2048
+
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          const: ok
+
+    Error:
+      type: object
+      description: The shape of every error.
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Stable and machine-readable.
+            message:
+              type: string
+              description: For people to read. The wording may change.
+
+  responses:
+    InternalError:
+      description: An unexpected failure. Details are only in the server log.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Error"
+              - properties:
+                  error:
+                    properties:
+                      code:
+                        const: INTERNAL_ERROR
+          examples:
+            internalError:
+              value:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Internal server error

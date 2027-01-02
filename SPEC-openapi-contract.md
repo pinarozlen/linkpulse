@@ -1,6 +1,6 @@
 # Spec Delta: Contract-First Links API
 
-Status: proposed
+Status: approved
 
 Original spec: [SPEC.md](SPEC.md)
 
