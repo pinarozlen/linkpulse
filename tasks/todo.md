@@ -149,11 +149,11 @@ Source spec: SPEC-openapi-contract.md, approved 2027-01-02. The user chose to st
 - Verify: `npm test -- tests/integration/contract.test.ts`
 - Files: `openapi.yaml`, `tests/integration/contract.test.ts`, `tests/integration/openapi.ts`, `package.json`
 
-### - [ ] Task 15: Check the app against the contract
+### - [x] Task 15: Check the app against the contract
 - Acceptance:
-  - [ ] Every documented response is produced by the real app and matches its status, headers and body
-  - [ ] Undocumented routes, missing operations and untested responses fail the tests
-  - [ ] The five deliberate mismatches in the spec are each caught
+  - [x] Every documented response is produced by the real app and matches its status, headers and body
+  - [x] Undocumented routes, missing operations and untested responses fail the tests
+  - [x] The five deliberate mismatches in the spec are each caught
 - Verify: `npm test -- tests/integration/contract.test.ts`
 - Depends on: 14
 

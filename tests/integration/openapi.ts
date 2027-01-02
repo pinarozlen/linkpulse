@@ -10,6 +10,7 @@ interface MediaType {
 
 interface Body {
   content?: Record<string, MediaType>;
+  headers?: Record<string, { required?: boolean; schema: object }>;
 }
 
 interface Operation {
