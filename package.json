@@ -23,10 +23,14 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@seriousme/openapi-schema-validator": "^2.12.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

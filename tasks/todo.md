@@ -137,3 +137,28 @@ Task 10 (disable a link) and task 11 (production image) were dropped with the lo
 ### Checkpoint: Complete
 - [x] All 10 success criteria in SPEC.md verified, with results reported (load check: p50 2.4 ms, p95 5.0 ms, max 87.0 ms)
 - [ ] Final human review
+
+# Tasks: Contract-first links API
+
+Source spec: SPEC-openapi-contract.md, approved 2027-01-02. The user chose to start without a separate plan document.
+
+### - [x] Task 14: Write the contract
+- Acceptance:
+  - [x] `openapi.yaml` is valid OpenAPI 3.1 and describes all three operations and ten responses
+  - [x] Every body has an example that matches its schema, and no schema allows undocumented fields
+- Verify: `npm test -- tests/integration/contract.test.ts`
+- Files: `openapi.yaml`, `tests/integration/contract.test.ts`, `tests/integration/openapi.ts`, `package.json`
+
+### - [ ] Task 15: Check the app against the contract
+- Acceptance:
+  - [ ] Every documented response is produced by the real app and matches its status, headers and body
+  - [ ] Undocumented routes, missing operations and untested responses fail the tests
+  - [ ] The five deliberate mismatches in the spec are each caught
+- Verify: `npm test -- tests/integration/contract.test.ts`
+- Depends on: 14
+
+### - [ ] Task 16: Make the contract the only API description
+- Acceptance:
+  - [ ] The API section of `SPEC.md` links to `openapi.yaml` and keeps only internal rules
+  - [ ] The README links to the contract and describes the contract-first steps
+- Depends on: 15
